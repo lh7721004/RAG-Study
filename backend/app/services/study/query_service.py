@@ -1,0 +1,91 @@
+from sqlalchemy.orm import Session
+from app.db.chroma import get_collection
+from app.dto.study.query_dto import (
+    StudyDetailResponse,
+    StudyListItemResponse,
+    StudySearchItemResponse,
+    StudySearchRequest,
+    StudySearchResponse,
+)
+from app.repositories.study.query import (
+    get_study_by_id as get_study_by_id_repo,
+    get_studies_by_ids as get_studies_by_ids_repo,
+    list_studies as list_studies_repo,
+)
+from app.utils.embedding import embed_query
+
+
+def get_study_by_id(db: Session, study_id: int) -> StudyDetailResponse | None:
+    study = get_study_by_id_repo(db, study_id)
+    if not study:
+        return None
+    return StudyDetailResponse.model_validate(study)
+
+
+def list_studies(db: Session) -> list[StudyListItemResponse]:
+    studies = list_studies_repo(db)
+    return [StudyListItemResponse.model_validate(study) for study in studies]
+
+
+def _build_answer(query: str, items: list[StudySearchItemResponse]) -> str:
+    if not items:
+        return f"'{query}'와 관련된 모집 결과를 찾지 못했습니다."
+
+    top = items[0]
+    return (
+        f"'{query}'와 관련해 {len(items)}개의 결과를 찾았습니다. "
+        f"가장 관련도가 높은 항목은 '{top.title}'입니다. "
+        f"카테고리는 {top.category}, 장소는 {top.location}, 시간은 {top.meeting_time}입니다."
+    )
+
+
+def search_studies(db: Session, payload: StudySearchRequest) -> StudySearchResponse:
+    collection = get_collection()
+    query_embedding = embed_query(payload.query)
+
+    result = collection.query(
+        query_embeddings=[query_embedding],
+        n_results=payload.top_k
+    )
+
+    raw_ids = result["ids"][0] if result["ids"] else []
+    raw_distances = result["distances"][0] if result.get("distances") else []
+
+    ordered_ids = [int(x) for x in raw_ids]
+
+    studies = get_studies_by_ids_repo(
+        db=db,
+        ids=ordered_ids,
+        category=payload.category,
+        location=payload.location,
+        only_open=payload.only_open
+    )
+
+    study_map = {study.id: study for study in studies}
+    items: list[StudySearchItemResponse] = []
+
+    for index, study_id in enumerate(ordered_ids):
+        study = study_map.get(study_id)
+        if not study:
+            continue
+
+        distance = raw_distances[index] if index < len(raw_distances) else 1.0
+        score = round(max(0.0, 1.0 - float(distance)), 4)
+        if score <= 0.2:
+            continue
+        items.append(
+            StudySearchItemResponse(
+                id=study.id,
+                title=study.title,
+                category=study.category,
+                location=study.location,
+                meeting_time=study.meeting_time,
+                description=study.description,
+                score=score
+            )
+        )
+
+    return StudySearchResponse(
+        answer=_build_answer(payload.query, items),
+        items=items
+    )
