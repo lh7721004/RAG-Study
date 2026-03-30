@@ -25,6 +25,13 @@ def _extract_category_from_query(query: str) -> Optional[str]:
     return None
 
 
+def _extract_days_from_query(query: str) -> Optional[List[str]]:
+    for keyword, days in sorted(settings.DAY_KEYWORDS.items(), key=lambda x: len(x[0]), reverse=True):
+        if keyword in query:
+            return days
+    return None
+
+
 def get_study_by_id(db: Session, study_id: int) -> Optional[StudyDetailResponse]:
     study = get_study_by_id_repo(db, study_id)
     if not study:
@@ -57,7 +64,10 @@ def search_studies(db: Session, payload: StudySearchRequest) -> StudySearchRespo
     if not category_filter:
         category_filter = _extract_category_from_query(payload.query)
 
-    n_results = payload.top_k * 4 if category_filter else payload.top_k
+    day_filter = _extract_days_from_query(payload.query)
+
+    has_filter = category_filter or day_filter
+    n_results = payload.top_k * 4 if has_filter else payload.top_k
 
     result = collection.query(
         query_embeddings=[query_embedding],
@@ -74,7 +84,8 @@ def search_studies(db: Session, payload: StudySearchRequest) -> StudySearchRespo
         ids=ordered_ids,
         category=category_filter,
         location=payload.location,
-        only_open=payload.only_open
+        only_open=payload.only_open,
+        meeting_days=day_filter,
     )
 
     study_map = {study.id: study for study in studies}

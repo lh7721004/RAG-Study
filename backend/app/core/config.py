@@ -5,12 +5,19 @@ class Settings(BaseSettings):
     APP_NAME: str = "Study RAG API"
     API_PREFIX: str = "/api"
 
-    MYSQL_URL: str = "mysql+pymysql://root:1234@127.0.0.1:3306/study_rag?charset=utf8mb4"
+    MYSQL_URL: str
+    CHROMA_PATH: str
+    CHROMA_COLLECTION: str
+    EMBEDDING_MODEL_NAME: str
 
-    CHROMA_PATH: str = "./chroma_db"
-    CHROMA_COLLECTION: str = "study_groups"
-
-    EMBEDDING_MODEL_NAME: str = "jhgan/ko-sroberta-multitask"
+    DAY_KEYWORDS: dict = {
+        "주말": ["토요일", "일요일"],
+        "평일": ["월요일", "화요일", "수요일", "목요일", "금요일"],
+        "월요일": ["월요일"], "화요일": ["화요일"], "수요일": ["수요일"],
+        "목요일": ["목요일"], "금요일": ["금요일"], "토요일": ["토요일"], "일요일": ["일요일"],
+        "월요": ["월요일"], "화요": ["화요일"], "수요": ["수요일"],
+        "목요": ["목요일"], "금요": ["금요일"], "토요": ["토요일"], "일요": ["일요일"],
+    }
 
     CATEGORY_KEYWORDS: dict = {
         "IT/개발": ["코딩", "프로그래밍", "개발", "백엔드", "프론트엔드", "리액트", "파이썬", "자바", "코테", "알고리즘", "딥러닝", "머신러닝", "AI", "해커톤"],
