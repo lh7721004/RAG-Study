@@ -1,4 +1,6 @@
+from typing import Optional, List
 from sqlalchemy.orm import Session
+from app.core.config import settings
 from app.db.chroma import get_collection
 from app.dto.study.query_dto import (
     StudyDetailResponse,
@@ -15,19 +17,27 @@ from app.repositories.study.query import (
 from app.utils.embedding import embed_query
 
 
-def get_study_by_id(db: Session, study_id: int) -> StudyDetailResponse | None:
+def _extract_category_from_query(query: str) -> Optional[str]:
+    for category, keywords in settings.CATEGORY_KEYWORDS.items():
+        for keyword in sorted(keywords, key=len, reverse=True):
+            if keyword.lower() in query.lower():
+                return category
+    return None
+
+
+def get_study_by_id(db: Session, study_id: int) -> Optional[StudyDetailResponse]:
     study = get_study_by_id_repo(db, study_id)
     if not study:
         return None
     return StudyDetailResponse.model_validate(study)
 
 
-def list_studies(db: Session) -> list[StudyListItemResponse]:
+def list_studies(db: Session) -> List[StudyListItemResponse]:
     studies = list_studies_repo(db)
     return [StudyListItemResponse.model_validate(study) for study in studies]
 
 
-def _build_answer(query: str, items: list[StudySearchItemResponse]) -> str:
+def _build_answer(query: str, items: List[StudySearchItemResponse]) -> str:
     if not items:
         return f"'{query}'와 관련된 모집 결과를 찾지 못했습니다."
 
@@ -43,9 +53,15 @@ def search_studies(db: Session, payload: StudySearchRequest) -> StudySearchRespo
     collection = get_collection()
     query_embedding = embed_query(payload.query)
 
+    category_filter = payload.category
+    if not category_filter:
+        category_filter = _extract_category_from_query(payload.query)
+
+    n_results = payload.top_k * 4 if category_filter else payload.top_k
+
     result = collection.query(
         query_embeddings=[query_embedding],
-        n_results=payload.top_k
+        n_results=n_results
     )
 
     raw_ids = result["ids"][0] if result["ids"] else []
@@ -56,13 +72,13 @@ def search_studies(db: Session, payload: StudySearchRequest) -> StudySearchRespo
     studies = get_studies_by_ids_repo(
         db=db,
         ids=ordered_ids,
-        category=payload.category,
+        category=category_filter,
         location=payload.location,
         only_open=payload.only_open
     )
 
     study_map = {study.id: study for study in studies}
-    items: list[StudySearchItemResponse] = []
+    items: List[StudySearchItemResponse] = []
 
     for index, study_id in enumerate(ordered_ids):
         study = study_map.get(study_id)
@@ -84,6 +100,8 @@ def search_studies(db: Session, payload: StudySearchRequest) -> StudySearchRespo
                 score=score
             )
         )
+
+    items = items[:payload.top_k]
 
     return StudySearchResponse(
         answer=_build_answer(payload.query, items),

@@ -1,3 +1,4 @@
+from typing import Optional
 from sqlalchemy.orm import Session
 from app.models.db_models import StudyGroup
 
@@ -27,7 +28,7 @@ def create_study(
     return study
 
 
-def update_study_open_status(db: Session, study_id: int, is_open: bool) -> StudyGroup | None:
+def update_study_open_status(db: Session, study_id: int, is_open: bool) -> Optional[StudyGroup]:
     study = db.get(StudyGroup, study_id)
     if not study:
         return None

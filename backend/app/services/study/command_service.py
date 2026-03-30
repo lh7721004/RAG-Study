@@ -1,3 +1,4 @@
+from typing import Optional
 from sqlalchemy.orm import Session
 from app.db.chroma import get_collection
 from app.dto.study.command_dto import (
@@ -69,7 +70,7 @@ def create_study(db: Session, payload: StudyCreateRequest) -> StudyCommandRespon
     )
 
 
-def update_study_open_status(db: Session, study_id: int, is_open: bool) -> StudyCommandResponse | None:
+def update_study_open_status(db: Session, study_id: int, is_open: bool) -> Optional[StudyCommandResponse]:
     study = update_study_open_status_repo(db, study_id, is_open)
     if not study:
         return None
@@ -83,7 +84,7 @@ def update_study_open_status(db: Session, study_id: int, is_open: bool) -> Study
     )
 
 
-def delete_study(db: Session, study_id: int) -> StudyCommandResponse | None:
+def delete_study(db: Session, study_id: int) -> Optional[StudyCommandResponse]:
     deleted = delete_study_repo(db, study_id)
     if not deleted:
         return None

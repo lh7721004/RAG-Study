@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -49,4 +49,4 @@ class StudySearchItemResponse(BaseModel):
 
 class StudySearchResponse(BaseModel):
     answer: str
-    items: list[StudySearchItemResponse]
+    items: List[StudySearchItemResponse]

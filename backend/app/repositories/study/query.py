@@ -1,24 +1,25 @@
+from typing import Optional, List
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.models.db_models import StudyGroup
 
 
-def get_study_by_id(db: Session, study_id: int) -> StudyGroup | None:
+def get_study_by_id(db: Session, study_id: int) -> Optional[StudyGroup]:
     return db.get(StudyGroup, study_id)
 
 
-def list_studies(db: Session) -> list[StudyGroup]:
+def list_studies(db: Session) -> List[StudyGroup]:
     stmt = select(StudyGroup).order_by(StudyGroup.id.desc())
     return list(db.scalars(stmt).all())
 
 
 def get_studies_by_ids(
     db: Session,
-    ids: list[int],
-    category: str | None = None,
-    location: str | None = None,
+    ids: List[int],
+    category: Optional[str] = None,
+    location: Optional[str] = None,
     only_open: bool = True
-) -> list[StudyGroup]:
+) -> List[StudyGroup]:
     if not ids:
         return []
 

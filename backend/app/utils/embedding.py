@@ -1,3 +1,4 @@
+from typing import List
 from functools import lru_cache
 from sentence_transformers import SentenceTransformer
 from app.core.config import settings
@@ -8,7 +9,7 @@ def get_embedding_model() -> SentenceTransformer:
     return SentenceTransformer(settings.EMBEDDING_MODEL_NAME)
 
 
-def embed_texts(texts: list[str]) -> list[list[float]]:
+def embed_texts(texts: List[str]) -> List[List[float]]:
     model = get_embedding_model()
     vectors = model.encode(
         texts,
@@ -17,7 +18,7 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     return vectors.tolist()
 
 
-def embed_query(text: str) -> list[float]:
+def embed_query(text: str) -> List[float]:
     model = get_embedding_model()
     vector = model.encode(
         text,
