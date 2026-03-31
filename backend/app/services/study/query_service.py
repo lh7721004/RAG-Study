@@ -15,6 +15,7 @@ from app.repositories.study.query import (
     list_studies as list_studies_repo,
 )
 from app.utils.embedding import embed_query
+from app.utils.llm import generate_answer
 
 
 def _extract_category_from_query(query: str) -> Optional[str]:
@@ -44,16 +45,34 @@ def list_studies(db: Session) -> List[StudyListItemResponse]:
     return [StudyListItemResponse.model_validate(study) for study in studies]
 
 
+def _build_context(items: List[StudySearchItemResponse]) -> str:
+    if not items:
+        return "검색 결과 없음"
+    lines = []
+    for i, item in enumerate(items, 1):
+        lines.append(
+            f"{i}. {item.title}\n"
+            f"   카테고리: {item.category} | 장소: {item.location} | 시간: {item.meeting_time}\n"
+            f"   설명: {item.description}\n"
+            f"   관련도: {item.score * 100:.1f}%"
+        )
+    return "\n\n".join(lines)
+
+
 def _build_answer(query: str, items: List[StudySearchItemResponse]) -> str:
     if not items:
         return f"'{query}'와 관련된 모집 결과를 찾지 못했습니다."
 
-    top = items[0]
-    return (
-        f"'{query}'와 관련해 {len(items)}개의 결과를 찾았습니다. "
-        f"가장 관련도가 높은 항목은 '{top.title}'입니다. "
-        f"카테고리는 {top.category}, 장소는 {top.location}, 시간은 {top.meeting_time}입니다."
-    )
+    context = _build_context(items)
+
+    print(f"\n[Step 7] LLM 응답 생성")
+    print(f"  컨텍스트 길이: {len(context)}자 ({len(items)}개 항목)")
+
+    answer = generate_answer(query, context)
+
+    print(f"  LLM 응답: {answer}")
+
+    return answer
 
 
 def search_studies(db: Session, payload: StudySearchRequest) -> StudySearchResponse:

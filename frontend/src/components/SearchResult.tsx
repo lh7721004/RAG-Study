@@ -1,14 +1,43 @@
 import { useSearchStore } from "../stores/searchStore";
 
 export default function SearchResult() {
-  const { result } = useSearchStore();
+  const { result, isSearching, query } = useSearchStore();
+
+  if (isSearching) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-xl bg-gray-50 border border-gray-200 p-5">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-600">
+              AI
+            </div>
+            <div className="space-y-2 flex-1">
+              <div className="h-4 w-3/4 animate-pulse rounded bg-gray-200" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-gray-200" />
+              <div className="h-4 w-2/3 animate-pulse rounded bg-gray-200" />
+            </div>
+          </div>
+        </div>
+        <p className="text-center text-xs text-gray-400">
+          "{query}" 에 대해 LLM이 답변을 생성하고 있습니다...
+        </p>
+      </div>
+    );
+  }
 
   if (!result) return null;
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg bg-blue-50 p-4 text-sm text-blue-800">
-        {result.answer}
+      <div className="rounded-xl bg-gray-50 border border-gray-200 p-5">
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-600">
+            AI
+          </div>
+          <p className="text-sm leading-relaxed text-gray-800 whitespace-pre-line">
+            {result.answer}
+          </p>
+        </div>
       </div>
 
       {result.items.length === 0 ? (
@@ -17,6 +46,9 @@ export default function SearchResult() {
         </p>
       ) : (
         <div className="space-y-3">
+          <h3 className="text-sm font-semibold text-gray-500">
+            검색된 스터디 {result.items.length}건
+          </h3>
           {result.items.map((item, idx) => (
             <div
               key={item.id}

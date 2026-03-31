@@ -18,7 +18,7 @@ const CATEGORIES = [
 export default function SearchBar() {
   const [input, setInput] = useState("");
   const [category, setCategory] = useState("전체");
-  const { setQuery, setResult } = useSearchStore();
+  const { setQuery, setResult, setIsSearching } = useSearchStore();
   const search = useSearchStudies();
 
   const handleSearch = () => {
@@ -26,6 +26,8 @@ export default function SearchBar() {
     if (!trimmed) return;
 
     setQuery(trimmed);
+    setResult(null);
+    setIsSearching(true);
     search.mutate(
       {
         query: trimmed,
@@ -34,6 +36,7 @@ export default function SearchBar() {
       },
       {
         onSuccess: (data) => setResult(data),
+        onSettled: () => setIsSearching(false),
       }
     );
   };
@@ -46,7 +49,7 @@ export default function SearchBar() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          placeholder="예: 주말에 AI 공부하고 싶어"
+          placeholder="자연어로 스터디를 검색해보세요 (예: 주말에 AI 공부하고 싶어)"
           className="flex-1 rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
         />
         <button
