@@ -17,4 +17,14 @@ def rag_health():
 
 @router.post("/search", response_model=StudySearchResponse)
 def search_api(payload: StudySearchRequest, db: Session = Depends(get_db)):
-    return search_studies(db, payload)
+    print("\n" + "=" * 70)
+    print("[ RAG 검색 시작 ]")
+    print(f"  사용자 질문: \"{payload.query}\"")
+    print(f"  옵션: top_k={payload.top_k}, category={payload.category}, location={payload.location}, only_open={payload.only_open}")
+    print("=" * 70)
+    result = search_studies(db, payload)
+    print("\n" + "=" * 70)
+    print("[ RAG 검색 완료 ]")
+    print(f"  응답: {result.answer}")
+    print("=" * 70 + "\n")
+    return result

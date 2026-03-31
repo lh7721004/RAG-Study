@@ -24,4 +24,9 @@ def embed_query(text: str) -> List[float]:
         text,
         normalize_embeddings=True
     )
-    return vector.tolist()
+    result = vector.tolist()
+    print(f"\n[Step 2] 쿼리 임베딩 변환")
+    print(f"  입력 텍스트: \"{text}\"")
+    print(f"  벡터 차원: {len(result)}차원")
+    print(f"  벡터 앞 5개 값: {[round(v, 4) for v in result[:5]]}")
+    return result

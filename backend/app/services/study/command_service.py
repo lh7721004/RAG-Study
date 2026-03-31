@@ -32,6 +32,15 @@ def _upsert_study_vector(study: StudyGroup) -> None:
     document = _build_document_text(study)
     embedding = embed_texts([document])[0]
 
+    print("\n" + "-" * 60)
+    print(f"[Indexing] 벡터 저장 (study_id={study.id})")
+    print(f"  [1] Document 텍스트 생성:")
+    for line in document.split("\n"):
+        print(f"      {line}")
+    print(f"  [2] 임베딩 변환: {len(embedding)}차원, 앞 5개 값: {[round(v, 4) for v in embedding[:5]]}")
+    print(f"  [3] ChromaDB upsert: id=\"{study.id}\", metadata={{category: \"{study.category}\", location: \"{study.location}\", is_open: {study.is_open}}}")
+    print("-" * 60)
+
     collection.upsert(
         ids=[str(study.id)],
         documents=[document],
